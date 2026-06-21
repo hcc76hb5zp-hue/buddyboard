@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="BuddyBoard" />
+<meta name="theme-color" content="#0d0f14" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%230d0f14'/%3E%3Cellipse cx='11' cy='23' rx='6' ry='11' fill='%23c4912f'/%3E%3Cellipse cx='37' cy='23' rx='6' ry='11' fill='%23c4912f'/%3E%3Cpath d='M12 20 Q12 8 24 8 Q36 8 36 20 Q36 33 24 36 Q12 33 12 20 Z' fill='%23e6bd5e'/%3E%3Cellipse cx='24' cy='28' rx='9' ry='8' fill='%23f1d289'/%3E%3Ccircle cx='19' cy='20' r='2.2' fill='%233a2a12'/%3E%3Ccircle cx='29' cy='20' r='2.2' fill='%233a2a12'/%3E%3Cellipse cx='24' cy='25.5' rx='3' ry='2.2' fill='%232b2b2b'/%3E%3C/svg%3E" />
+<title>BuddyBoard 1.0</title>
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #161a22; --panel-2: #1e242f; --line: #2a313d;
+    --text: #e8ecf2; --muted: #8b95a6; --accent: #ff5a36;
+    --start:#22c55e; --hand:#3b82f6; --foot:#eab308; --finish:#ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; background: var(--panel);
+    border-bottom: 1px solid var(--line); flex: 0 0 auto;
+  }
+  header .logo { font-weight: 800; letter-spacing: 1px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  header .logo b { color: var(--accent); }
+  header .sub { color: var(--muted); font-size: 12px; margin-left: 2px; }
+  header .spacer { flex: 1; }
+
+  .btn {
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+    padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; user-select: none; transition: .12s; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3a4454; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: #ff8a78; border-color: #5a2a26; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  main { flex: 1 1 auto; position: relative; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .screen.show { display: flex; }
+
+  /* ---------- HOME ---------- */
+  #home { overflow-y: auto; padding: 22px; }
+  .home-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .home-head h1 { margin: 0; font-size: 24px; }
+  .home-head .spacer { flex: 1; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; cursor: pointer; transition: .14s; display: flex; flex-direction: column;
+  }
+  .card:hover { border-color: #44505f; transform: translateY(-2px); }
+  .card .thumb { width: 100%; aspect-ratio: 4/5; object-fit: cover; background: #0a0c10; display: block; }
+  .card .body { padding: 11px 13px 13px; }
+  .card .name { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; }
+  .pill .d { width: 9px; height: 9px; border-radius: 50%; }
+  .empty { color: var(--muted); text-align: center; padding: 60px 20px; line-height: 1.6; }
+  .empty .big { font-size: 40px; margin-bottom: 8px; }
+
+  /* ---------- WALL ---------- */
+  .stage {
+    flex: 1 1 auto; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 20%, #1a1f29 0, transparent 60%), var(--bg);
+    touch-action: none;
+  }
+  #canvas { max-width: 100%; max-height: 100%; cursor: pointer; touch-action: none; border-radius: 8px; }
+
+  .controls { flex: 0 0 auto; background: var(--panel); border-top: 1px solid var(--line);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+
+  /* wizard */
+  .wizard { display: flex; flex-direction: column; gap: 12px; }
+  .stepdots { display: flex; gap: 8px; align-items: center; }
+  .stepdots .sd { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .stepdots .sd .n { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line);
+    display: grid; place-items: center; font-size: 12px; }
+  .stepdots .sd.active { color: var(--text); }
+  .stepdots .sd.active .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .stepdots .sd.done .n { background: var(--start); border-color: var(--start); color: #06210f; }
+  .stepdots .bar { flex: 1; height: 2px; background: var(--line); }
+
+  .wiztitle { font-size: 17px; font-weight: 800; }
+  .wizhint { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .wizcounts { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+  .legend .item { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+  .legend .d { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,.08); }
+
+  .nameinput {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 12px 14px; font-size: 16px; font-weight: 600; margin-top: 2px;
+  }
+  .wizbtns { display: flex; gap: 10px; align-items: center; }
+  .wizbtns .spacer { flex: 1; }
+
+  .viewerbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .viewerbar .vname { font-size: 17px; font-weight: 800; }
+  .viewerbar .spacer { flex: 1; }
+
+  .swatchdot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .c-start{background:var(--start)} .c-hand{background:var(--hand)} .c-foot{background:var(--foot)} .c-finish{background:var(--finish)}
+
+  .toast {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px);
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: .25s; z-index: 8; max-width: 80%; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) { header .sub { display: none; } .stepdots .sd .lbl { display: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+        <!-- floppy ears -->
+        <ellipse cx="11" cy="23" rx="6" ry="11" fill="#c4912f"/>
+        <ellipse cx="37" cy="23" rx="6" ry="11" fill="#c4912f"/>
+        <!-- head -->
+        <path d="M12 20 Q12 8 24 8 Q36 8 36 20 Q36 33 24 36 Q12 33 12 20 Z" fill="#e6bd5e"/>
+        <!-- muzzle -->
+        <ellipse cx="24" cy="28" rx="9" ry="8" fill="#f1d289"/>
+        <!-- eyes -->
+        <circle cx="19" cy="20" r="2.2" fill="#3a2a12"/>
+        <circle cx="29" cy="20" r="2.2" fill="#3a2a12"/>
+        <circle cx="19.7" cy="19.3" r="0.7" fill="#fff"/>
+        <circle cx="29.7" cy="19.3" r="0.7" fill="#fff"/>
+        <!-- nose -->
+        <ellipse cx="24" cy="25.5" rx="3" ry="2.2" fill="#2b2b2b"/>
+        <!-- mouth -->
+        <path d="M24 27.5 V30 M24 30 Q20.5 32 18.5 30 M24 30 Q27.5 32 29.5 30" stroke="#8a6326" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <!-- tongue -->
+        <ellipse cx="24" cy="32.5" rx="2.1" ry="2.8" fill="#f4889a"/>
+      </svg>
+      Buddy<b>Board</b> <span class="sub">1.0</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="homeBtn" style="display:none">← All climbs</button>
+    <button class="btn ghost" id="exportBtn" style="display:none">Export PNG</button>
+    <button class="btn ghost" id="backupBtn">Backup ↓</button>
+    <button class="btn ghost" id="restoreBtn">Restore ↑</button>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen" id="home">
+      <div class="home-head">
+        <h1>Your climbs</h1>
+        <div class="spacer"></div>
+        <button class="btn primary" id="createBtn">＋ Create new climb</button>
+      </div>
+      <div class="grid" id="climbGrid"></div>
+    </section>
+
+    <!-- WALL (builder + viewer) -->
+    <section class="screen" id="wall">
+      <div class="stage">
+        <canvas id="canvas"></canvas>
+        <div class="toast" id="toast"></div>
+      </div>
+      <div class="controls">
+        <!-- BUILDER WIZARD -->
+        <div class="wizard" id="builderBar" style="display:none">
+          <div class="stepdots" id="stepDots"></div>
+          <div>
+            <div class="wiztitle" id="wizTitle"></div>
+            <div class="wizhint" id="wizHint"></div>
+            <div class="legend" id="wizLegend"></div>
+            <div class="wizcounts" id="wizCounts"></div>
+            <input class="nameinput" id="climbName" placeholder="e.g. Sunny V3 traverse" style="display:none" />
+          </div>
+          <div class="wizbtns">
+            <button class="btn ghost" id="cancelBtn">Cancel</button>
+            <div class="spacer"></div>
+            <button class="btn ghost" id="backBtn">← Back</button>
+            <button class="btn primary" id="nextBtn">Next →</button>
+          </div>
+        </div>
+        <!-- VIEWER -->
+        <div class="viewerbar" id="viewerBar" style="display:none">
+          <span class="vname" id="viewName"></span>
+          <span class="wizcounts" id="viewMeta"></span>
+          <div class="spacer"></div>
+          <button class="btn danger" id="deleteBtn">Delete</button>
+          <button class="btn" id="editBtn">Edit</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fatal" style="display:none;position:fixed;inset:0;z-index:9999;background:#0d0f14;color:#ff8a78;padding:24px;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow:auto"></div>
+  <script>
+    // Surface any script error on screen instead of a blank page (helps debug on phones).
+    window.addEventListener("error", function(e){
+      var d=document.getElementById("fatal");
+      if(d){ d.style.display="block"; d.textContent="⚠️ BuddyBoard hit an error:\n\n"+(e.message||e.type)+"\n"+(e.filename||"")+" : "+(e.lineno||"")+"\n\nTell Claude this message."; }
+    });
+  </script>
+
+  <input type="file" id="jsonFile" accept="application/json,.json" style="display:none" />
+  <script src="wall-data.js"></script>
+<script>
+(() => {
+  "use strict";
+  const TYPES = { start:"#22c55e", hand:"#3b82f6", foot:"#eab308", finish:"#ef4444" };
+  const LABEL = { start:"Start", hand:"Hand", foot:"Foot", finish:"Finish" };
+  const STORE_PREFIX = "stokd:wall:";
+
+  const STEPS = [
+    { key:"holds",  title:"1. Select the holds",     hint:"Tap a hold to cycle it — once for a Hand, twice for a Foot, a third tap to remove it." },
+    { key:"start",  title:"2. Select the start hold(s)", hint:"Tap the hold(s) you start the climb on. Tap again to unset." },
+    { key:"finish", title:"3. Select the finish hold(s)", hint:"Tap the hold(s) you finish on. Tap again to unset." },
+    { key:"save",   title:"4. Save your climb",       hint:"Give your climb a name, then save it to your list." },
+  ];
+
+  let baseImage = null, procW = 0, procH = 0, imageKey = null;
+  let shapes = [];          // { id, pts:[{x,y}] }  geometry only (locked in)
+  let holdSeq = 0;
+  let climbs = [];          // saved climbs: { id, name, holds:{id:hand|foot}, start:[], finish:[], updatedAt }
+  let climbSeq = 0;
+
+  let view = "home";        // home | build | view
+  let draft = null;         // climb being built/edited
+  let editingId = null;
+  let step = 0;
+  let viewId = null;
+
+  const $ = (s) => document.querySelector(s);
+  const canvas = $("#canvas");
+  const ctx = canvas.getContext("2d");
+  const jsonInput = $("#jsonFile");
+  const nameInput = $("#climbName");
+
+  // ---------- View switching ----------
+  function showView(v){
+    view = v;
+    $("#home").classList.toggle("show", v==="home");
+    $("#wall").classList.toggle("show", v!=="home");
+    $("#builderBar").style.display = v==="build" ? "flex" : "none";
+    $("#viewerBar").style.display  = v==="view"  ? "flex" : "none";
+    $("#homeBtn").style.display    = v==="home" ? "none" : "inline-block";
+    $("#exportBtn").style.display  = v==="view" ? "inline-block" : "none";
+    $("#backupBtn").style.display  = v==="home" ? "inline-block" : "none";
+    $("#restoreBtn").style.display = v==="home" ? "inline-block" : "none";
+    if (v==="home") renderHome();
+    else { fitCanvas(); render(); if (v==="build") updateWizard(); else updateViewer(); }
+  }
+  $("#homeBtn").onclick = () => showView("home");
+
+  // ---------- Image ----------
+  let booted = false;
+  function boot(){ if (booted) return; booted = true; showView("home"); }
+
+  function loadImageSrc(src){
+    const img = new Image();   // no crossOrigin — data: URIs taint the canvas on iOS if set
+    img.onload = () => {
+      try {
+        const MAX = 1400;
+        const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        procW = Math.round(img.naturalWidth*scale); procH = Math.round(img.naturalHeight*scale);
+        const off = document.createElement("canvas"); off.width = procW; off.height = procH;
+        off.getContext("2d").drawImage(img, 0, 0, procW, procH);
+        baseImage = off;
+        imageKey = computeKey(off);
+        // Priority: this browser's saved work → data baked into the file → empty.
+        if (!loadLocal()) {
+          if (window.DEFAULT_DATA && loadWallObj(window.DEFAULT_DATA)) saveLocal();
+          else { shapes = []; climbs = []; }
+        }
+      } catch (err) {
+        try { if (window.DEFAULT_DATA) loadWallObj(window.DEFAULT_DATA); } catch(_) {}
+      }
+      boot();
+    };
+    img.onerror = () => { boot(); };
+    img.src = src;
+    // Watchdog: if the image never reports load/error (some mobile previewers), boot anyway.
+    setTimeout(() => {
+      if (booted) return;
+      try {
+        if (window.DEFAULT_DATA){ procW = window.DEFAULT_DATA.w||1000; procH = window.DEFAULT_DATA.h||1000; loadWallObj(window.DEFAULT_DATA); }
+      } catch(_) {}
+      boot();
+    }, 2500);
+  }
+  function fitCanvas(){ canvas.width = procW; canvas.height = procH; }
+
+  // ---------- Geometry ----------
+  function canvasPoint(e){
+    const r = canvas.getBoundingClientRect();
+    return { x:(e.clientX-r.left)*(procW/r.width), y:(e.clientY-r.top)*(procH/r.height) };
+  }
+  function centroid(pts){ let x=0,y=0; for(const p of pts){x+=p.x;y+=p.y;} return {x:x/pts.length,y:y/pts.length}; }
+  function pointInPoly(p,pts){
+    let inside=false;
+    for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+      const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;
+      if(((yi>p.y)!==(yj>p.y)) && (p.x<(xj-xi)*(p.y-yi)/(yj-yi)+xi)) inside=!inside;
+    }
+    return inside;
+  }
+  function hitShape(p){ for(let i=shapes.length-1;i>=0;i--) if(pointInPoly(p,shapes[i].pts)) return i; return -1; }
+  function toggleArr(arr,id){ const i=arr.indexOf(id); if(i>=0)arr.splice(i,1); else arr.push(id); }
+
+  // role of a hold in a climb (full, for display/thumbnails)
+  function typeOf(c,id){
+    if(!c) return null;
+    if((c.finish||[]).includes(id)) return "finish";
+    if((c.start||[]).includes(id))  return "start";
+    return (c.holds&&c.holds[id]) || null;
+  }
+  // role to draw given the current builder step (clearer per-step feedback)
+  function dispType(c,id){
+    if(!c) return null;
+    if(view==="build"){
+      const k = STEPS[step].key;
+      if(k==="holds")  return (c.holds[id])||null;
+      if(k==="start")  return c.start.includes(id) ? "start" : (c.holds[id]||null);
+      if(k==="finish") return c.finish.includes(id) ? "finish" : (c.start.includes(id)?"start":(c.holds[id]||null));
+    }
+    return typeOf(c,id);
+  }
+  function activeClimb(){ return view==="build" ? draft : (view==="view" ? climbs.find(c=>c.id===viewId) : null); }
+
+  // ---------- Canvas interaction ----------
+  canvas.addEventListener("click",(e) => {
+    if (view!=="build" || !draft) return;
+    const idx = hitShape(canvasPoint(e)); if(idx<0) return;
+    const id = shapes[idx].id, k = STEPS[step].key;
+    if(k==="holds"){
+      const t = draft.holds[id];
+      if(!t) draft.holds[id]="hand";
+      else if(t==="hand") draft.holds[id]="foot";
+      else delete draft.holds[id];
+    } else if(k==="start"){ toggleArr(draft.start,id); }
+    else if(k==="finish"){ toggleArr(draft.finish,id); }
+    updateWizard(); render();
+  });
+
+  // ---------- Rendering ----------
+  function render(){
+    if (!baseImage || view==="home") return;
+    ctx.clearRect(0,0,procW,procH);
+    ctx.drawImage(baseImage,0,0);
+    const c = activeClimb();
+    shapes.forEach(s => drawPoly(ctx, s.pts, (view==="build"?dispType(c,s.id):typeOf(c,s.id)), 1, true));
+  }
+  function drawPoly(g, pts, type, scale, withLabel){
+    if(pts.length<2) return;
+    g.beginPath(); g.moveTo(pts[0].x*scale, pts[0].y*scale);
+    for(let k=1;k<pts.length;k++) g.lineTo(pts[k].x*scale, pts[k].y*scale);
+    g.closePath();
+    if(type){
+      const col = TYPES[type];
+      g.fillStyle = hexA(col,0.32); g.fill();
+      g.lineWidth = Math.max(2, 4*scale); g.strokeStyle = col;
+      g.shadowColor = col; g.shadowBlur = 9*scale; g.stroke(); g.shadowBlur = 0;
+      if(withLabel && (type==="start"||type==="finish")){
+        const c = centroid(pts);
+        g.fillStyle="#fff"; g.strokeStyle=col; g.lineWidth=4*scale;
+        g.font = `bold ${20*scale}px sans-serif`; g.textAlign="center"; g.textBaseline="middle";
+        g.strokeText(type==="start"?"S":"F", c.x*scale, c.y*scale);
+        g.fillText(type==="start"?"S":"F", c.x*scale, c.y*scale);
+      }
+    } else if (scale >= 0.95) {
+      g.fillStyle="rgba(255,255,255,0.06)"; g.fill();
+      g.lineWidth=2; g.strokeStyle="rgba(255,255,255,0.55)"; g.setLineDash([5,4]); g.stroke(); g.setLineDash([]);
+    }
+  }
+  function hexA(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; }
+
+  // ---------- Builder ----------
+  $("#createBtn").onclick = () => {
+    draft = { id:null, name:"", holds:{}, start:[], finish:[] };
+    editingId = null; step = 0; showView("build");
+  };
+  $("#cancelBtn").onclick = () => {
+    if (Object.keys(draft.holds).length || draft.start.length || draft.finish.length){
+      if(!confirm("Discard this climb?")) return;
+    }
+    showView("home");
+  };
+  $("#backBtn").onclick = () => { if(step>0){ step--; updateWizard(); render(); } };
+  $("#nextBtn").onclick = () => {
+    if (STEPS[step].key==="save"){ commit(); return; }
+    if (step===0 && Object.keys(draft.holds).length===0){ toast("Select at least one hold first"); return; }
+    step++; updateWizard(); render();
+  };
+  nameInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter") commit(); });
+
+  function commit(){
+    const name = (nameInput.value||"").trim() || ("Climb " + (climbs.length+1));
+    draft.name = name; draft.updatedAt = Date.now();
+    const i = climbs.findIndex(c => c.id === draft.id);
+    if (i>=0) climbs[i] = draft;
+    else { draft.id = "c"+(++climbSeq); climbs.push(draft); }
+    saveLocal(); showView("home"); toast(`Saved “${name}”`);
+  }
+
+  function updateWizard(){
+    const st = STEPS[step];
+    // step dots
+    const dots = $("#stepDots"); dots.innerHTML = "";
+    STEPS.forEach((s,i) => {
+      if(i) { const bar=document.createElement("div"); bar.className="bar"; dots.appendChild(bar); }
+      const el = document.createElement("div");
+      el.className = "sd" + (i===step?" active":"") + (i<step?" done":"");
+      el.innerHTML = `<span class="n">${i<step?"✓":i+1}</span><span class="lbl">${["Holds","Start","Finish","Save"][i]}</span>`;
+      dots.appendChild(el);
+    });
+    $("#wizTitle").textContent = st.title;
+    $("#wizHint").textContent = st.hint;
+
+    // legend (only on holds step)
+    const lg = $("#wizLegend");
+    if (st.key==="holds"){
+      lg.style.display = "flex";
+      lg.innerHTML = `
+        <span class="item"><span class="d" style="background:${TYPES.hand}"></span>1 tap · Hand</span>
+        <span class="item"><span class="d" style="background:${TYPES.foot}"></span>2 taps · Foot</span>
+        <span class="item"><span class="d" style="background:#39414e"></span>3 taps · clear</span>`;
+    } else lg.style.display = "none";
+
+    // counts
+    const s = stats(draft);
+    $("#wizCounts").textContent = `${s.hand} hand · ${s.foot} foot · ${s.start} start · ${s.finish} finish`;
+
+    // name input on save step
+    const isSave = st.key==="save";
+    nameInput.style.display = isSave ? "block" : "none";
+    if (isSave && !nameInput.value) nameInput.value = draft.name || ("Climb " + (climbs.length+1));
+
+    $("#backBtn").disabled = step===0;
+    $("#nextBtn").textContent = isSave ? "✓ Save climb" : "Next →";
+  }
+
+  function stats(c){
+    let hand=0,foot=0; for(const k in c.holds){ if(c.holds[k]==="hand")hand++; else if(c.holds[k]==="foot")foot++; }
+    return { hand, foot, start:(c.start||[]).length, finish:(c.finish||[]).length, total:Object.keys(c.holds).length };
+  }
+
+  // ---------- Viewer ----------
+  function openViewer(id){ viewId = id; showView("view"); }
+  function updateViewer(){
+    const c = climbs.find(x=>x.id===viewId); if(!c) return;
+    $("#viewName").textContent = c.name;
+    const s = stats(c);
+    $("#viewMeta").innerHTML =
+      `<span class="pill"><span class="swatchdot c-hand"></span>${s.hand}</span> ` +
+      `<span class="pill"><span class="swatchdot c-foot"></span>${s.foot}</span> ` +
+      `<span class="pill"><span class="swatchdot c-start"></span>${s.start}</span> ` +
+      `<span class="pill"><span class="swatchdot c-finish"></span>${s.finish}</span>`;
+  }
+  $("#editBtn").onclick = () => {
+    const c = climbs.find(x=>x.id===viewId); if(!c) return;
+    draft = JSON.parse(JSON.stringify(c)); draft.start=draft.start||[]; draft.finish=draft.finish||[]; draft.holds=draft.holds||{};
+    editingId = c.id; step = 0; nameInput.value = c.name; showView("build");
+  };
+  $("#deleteBtn").onclick = () => {
+    const c = climbs.find(x=>x.id===viewId); if(!c) return;
+    if(!confirm(`Delete “${c.name}”? The wall and its holds stay; only this climb is removed.`)) return;
+    climbs = climbs.filter(x=>x.id!==viewId); saveLocal(); showView("home"); toast("Climb deleted");
+  };
+  $("#exportBtn").onclick = () => {
+    const c = climbs.find(x=>x.id===viewId); if(!c) return;
+    render();
+    const a=document.createElement("a");
+    a.download = "stokdeez-" + c.name.replace(/\s+/g,"-").toLowerCase() + ".png";
+    a.href = canvas.toDataURL("image/png"); a.click();
+  };
+
+  // ---------- Home ----------
+  function renderHome(){
+    const grid = $("#climbGrid");
+    if (!climbs.length){
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+        <div class="big">🧗</div>No climbs yet.<br>Hit <b>＋ Create new climb</b> to build your first route on the wall.</div>`;
+      return;
+    }
+    grid.innerHTML = "";
+    // newest first
+    climbs.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(c => {
+      const s = stats(c);
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `
+        <img class="thumb" src="${thumb(c)}" alt="">
+        <div class="body">
+          <div class="name">${escapeHtml(c.name)}</div>
+          <div class="meta">
+            <span class="pill"><span class="d c-hand"></span>${s.hand}</span>
+            <span class="pill"><span class="d c-foot"></span>${s.foot}</span>
+            <span class="pill"><span class="d c-start"></span>${s.start}</span>
+            <span class="pill"><span class="d c-finish"></span>${s.finish}</span>
+          </div>
+        </div>`;
+      card.onclick = () => openViewer(c.id);
+      grid.appendChild(card);
+    });
+  }
+  function thumb(c){
+    try {
+      const tw = 320, th = Math.round(tw*procH/procW);
+      const cv = document.createElement("canvas"); cv.width=tw; cv.height=th;
+      const g = cv.getContext("2d");
+      g.drawImage(baseImage, 0, 0, tw, th);
+      const sc = tw/procW;
+      shapes.forEach(s => { const t = typeOf(c, s.id); if(t) drawPoly(g, s.pts, t, sc, false); });
+      return cv.toDataURL("image/jpeg", 0.7);
+    } catch (e) { return ""; }
+  }
+  function escapeHtml(s){ return s.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+
+  // ---------- Persistence ----------
+  function computeKey(off){
+    try {
+      const t=document.createElement("canvas"); t.width=24; t.height=24;
+      const tc=t.getContext("2d"); tc.drawImage(off,0,0,24,24);
+      const d=tc.getImageData(0,0,24,24).data; let h=5381;
+      for(let i=0;i<d.length;i+=4) h=((h*33)^(d[i]+d[i+1]*7+d[i+2]*13))|0;
+      return (h>>>0).toString(36)+"_"+off.width+"x"+off.height;
+    } catch (e) {
+      return "wall_"+off.width+"x"+off.height;   // resilient fallback (e.g. iOS canvas restrictions)
+    }
+  }
+  function serializeWall(){
+    return {
+      v:3, key:imageKey, w:procW, h:procH, savedAt:Date.now(),
+      holds: shapes.map(s => ({ id:s.id, pts:s.pts.map(p=>[ +(p.x/procW).toFixed(4), +(p.y/procH).toFixed(4) ]) })),
+      climbs: climbs.map(c => ({ id:c.id, name:c.name, holds:c.holds, start:c.start, finish:c.finish, updatedAt:c.updatedAt||0 })),
+    };
+  }
+  function loadWallObj(obj){
+    if(!obj) return false;
+    if(Array.isArray(obj.holds)){
+      shapes = obj.holds.map(h => ({ id:h.id, pts:h.pts.map(a=>({x:a[0]*procW,y:a[1]*procH})) }));
+    } else if (Array.isArray(obj.shapes)){
+      shapes = obj.shapes.map(s => ({ id:++holdSeq, pts:s.pts.map(a=>({x:a[0]*procW,y:a[1]*procH})) }));
+    } else return false;
+    holdSeq = shapes.reduce((m,s)=>Math.max(m,s.id||0),0);
+
+    // climbs: support v3 (holds/start/finish) and v2/v1 (colors map / inline types)
+    let raw = obj.climbs || null;
+    if (!raw && Array.isArray(obj.shapes)){
+      // v1: single implicit climb from inline shape types
+      const colors = {}; obj.shapes.forEach((s,i)=>{ if(s.type) colors[shapes[i].id]=s.type; });
+      raw = [{ id:"c1", name:"Climb 1", colors }];
+    }
+    climbs = (raw||[]).map(c => {
+      if (c.holds || c.start || c.finish){
+        return { id:c.id, name:c.name, holds:c.holds||{}, start:c.start||[], finish:c.finish||[], updatedAt:c.updatedAt||0 };
+      }
+      // convert colors map
+      const holds={}, start=[], finish=[];
+      for(const id in (c.colors||{})){ const t=c.colors[id];
+        if(t==="hand"||t==="foot") holds[id]=t; else if(t==="start") start.push(+id||id); else if(t==="finish") finish.push(+id||id); }
+      return { id:c.id, name:c.name, holds, start, finish, updatedAt:c.updatedAt||0 };
+    });
+    climbSeq = climbs.reduce((m,c)=>Math.max(m, parseInt(String(c.id).replace(/\D/g,""))||0), 0);
+    return true;
+  }
+  let saveTimer=null;
+  function saveLocal(){
+    if(!imageKey) return;
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>{ try{ localStorage.setItem(STORE_PREFIX+imageKey, JSON.stringify(serializeWall())); }catch(e){ toast("Could not save — storage full"); } }, 150);
+  }
+  function loadLocal(){
+    if(!imageKey) return false;
+    try{ const raw=localStorage.getItem(STORE_PREFIX+imageKey); return raw ? loadWallObj(JSON.parse(raw)) : false; }
+    catch(e){ return false; }
+  }
+
+  // backup / restore whole wall
+  $("#backupBtn").onclick = () => {
+    if(!baseImage) return;
+    const blob=new Blob([JSON.stringify(serializeWall())],{type:"application/json"});
+    const a=document.createElement("a"); a.download="stokdeez-wall.json"; a.href=URL.createObjectURL(blob); a.click();
+    URL.revokeObjectURL(a.href); toast("Backup saved");
+  };
+  $("#restoreBtn").onclick = () => jsonInput.click();
+  jsonInput.onchange = (e) => {
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{ try{ if(loadWallObj(JSON.parse(r.result))){ saveLocal(); renderHome(); toast(`Loaded ${climbs.length} climbs`); } else alert("Invalid backup file."); }catch(_){ alert("Invalid backup file."); } };
+    r.readAsText(f); jsonInput.value="";
+  };
+
+  let toastTimer=null;
+  function toast(msg){ const el=$("#toast"); el.textContent=msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2200); }
+
+  // ---------- Boot ----------
+  if (window.DEFAULT_WALL) loadImageSrc(window.DEFAULT_WALL);
+  else {
+    $("#climbGrid").innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">📷</div>No wall loaded.<br>Embed your wall photo with <b>embed-wall.command</b> and reload.</div>`;
+    $("#home").classList.add("show");
+  }
+})();
+</script>
+</body>
+</html>
